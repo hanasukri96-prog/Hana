@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hana Prompter</title>
+<meta name="claude:search" content="Teleprompter mudah alih untuk merakam video pendek: tampal skrip, skrip bergulir di bahagian atas skrin dekat kamera sambil anda merakam video 9:16. Ada laras saiz tulisan dan laju gulir, kiraan 3-2-1, cermin skrin, bank 30 skrip emas siap guna, simpanan skrip sendiri dan simpan atau kongsi rakaman. Gaya gelap dengan aksen koral.">
+<meta name="theme-color" content="#1a1016">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a1016;--card:#26171f;--line:#3d2632;--ink:#fbeff2;--muted:#c3a7b2;--acc:#ff6f61;--acc2:#ffb3a7;--ok:#7be0b0;--sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(18px + var(--sa-t)) 18px calc(28px + var(--sa-b));display:grid;gap:18px}
+header{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--acc);display:grid;place-items:center;flex:none}
+.logo svg{width:26px;height:26px}
+h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.by{color:var(--muted);font-size:13px}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.note.warn{border-color:var(--acc);}
+.note b{color:var(--acc2)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cap{font-weight:600;font-size:14px}
+.val{font-weight:800;color:var(--acc2);font-variant-numeric:tabular-nums}
+textarea,input[type=search]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#script{min-height:200px;resize:vertical;line-height:1.55}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1016;font-weight:600}
+.chip.save{border-color:var(--ok);color:var(--ok)}
+.primary,.secondary{width:100%;min-height:52px;border-radius:16px;font-weight:800;font-size:17px}
+.primary{background:var(--acc);color:#1a1016}
+.secondary{border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px}
+.bankBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:60px}
+.bankBtn .ic{width:36px;height:36px;border-radius:10px;background:#3a2029;display:grid;place-items:center;color:var(--acc2);font-weight:800;flex:none}
+.bankBtn small{display:block;color:var(--muted);font-size:13px}
+.bankBtn span:nth-child(2){flex:1}
+
+/* studio */
+#studio{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#prompter{position:absolute;left:0;right:0;top:0;height:58%;overflow:hidden;background:linear-gradient(#000d 0,#000b 70%,#0000 100%);cursor:pointer}
+#studio.nocam #prompter{height:100%;background:#000}
+#scroller{padding:0 22px;font-weight:600;line-height:1.38;will-change:transform}
+#scroller.flip{transform-origin:center}
+#scroller p{margin:0 0 .7em}
+#readline{position:absolute;left:0;right:0;height:0;pointer-events:none}
+#readline::before,#readline::after{content:"";position:absolute;top:-9px;border:9px solid transparent}
+#readline::before{left:2px;border-left-color:var(--acc)}
+#readline::after{right:2px;border-right-color:var(--acc)}
+#pausedTag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--acc);color:#1a1016;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+#sizeBar{position:absolute;right:10px;top:62%;display:grid;gap:6px;justify-items:center;background:#0008;border-radius:16px;padding:6px}
+#studio.nocam #sizeBar{top:auto;bottom:calc(120px + var(--sa-b))}
+#sizeBar button{width:44px;height:44px;border-radius:12px;background:#ffffff1f;font-weight:800}
+#sizeNow{font-size:13px;font-weight:600}
+#topbar{position:absolute;top:calc(8px + var(--sa-t));left:50%;transform:translateX(-50%);z-index:3}
+#timer{display:flex;align-items:center;gap:8px;background:#000a;padding:6px 12px;border-radius:999px;font-weight:800;font-variant-numeric:tabular-nums}
+#timer i{width:10px;height:10px;border-radius:50%;background:#ff3b30;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:160px;font-weight:800;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none;z-index:4}
+#controls{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(20px + var(--sa-b));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(#0000,#000a)}
+.side{display:flex;gap:10px;align-items:center}
+.side.right{justify-content:flex-end}
+.round{width:48px;height:48px;border-radius:50%;background:#ffffff26;font-size:20px;font-weight:800;display:grid;place-items:center;backdrop-filter:blur(6px)}
+#speedVal{min-width:22px;text-align:center;font-weight:800}
+#rec{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center}
+#rec span{width:58px;height:58px;border-radius:50%;background:#ff3b30;transition:all .2s}
+#rec.on span{width:30px;height:30px;border-radius:8px}
+#rec.play span{background:var(--acc);clip-path:polygon(30% 20%,30% 80%,80% 50%);border-radius:0}
+#rec.play.on span{clip-path:polygon(25% 20%,42% 20%,42% 80%,25% 80%,25% 20%,58% 20%,75% 20%,75% 80%,58% 80%,58% 20%);width:58px;height:58px}
+#rec:disabled{opacity:.5}
+#camErr{position:absolute;inset:0;display:grid;place-items:center;background:#000e;padding:24px;z-index:5}
+#camErr>div{max-width:380px;display:grid;gap:12px;text-align:center}
+#camErrMsg{color:var(--muted);font-size:14px}
+
+/* review */
+#playback{width:100%;max-height:60vh;border-radius:16px;background:#000}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:14px}
+.facts b{color:var(--ink)}
+.btns{display:grid;gap:10px}
+
+/* bank */
+#bank{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
+.bankHead{padding:calc(16px + var(--sa-t)) 18px 10px;display:grid;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.bankTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{margin:0;font-size:24px;line-height:1.1}
+h2 em{font-style:normal;color:var(--acc)}
+.close{width:44px;height:44px;border-radius:50%;background:var(--card);font-size:18px}
+#impText{min-height:160px}
+#bankList{overflow:auto;padding:0 18px calc(24px + var(--sa-b));max-width:560px;width:100%;margin:0 auto;display:grid;gap:10px;align-content:start;flex:1}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;align-items:stretch}
+.item.cur{border-color:var(--acc)}
+.item .use{flex:1;text-align:left;padding:12px 14px}
+.item .use b{display:block}
+.item .use small{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+.item .del{width:48px;color:var(--muted);font-size:18px;border-left:1px solid var(--line)}
+.empty{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(110px + var(--sa-b));transform:translateX(-50%);background:#fbeff2;color:#1a1016;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;max-width:90vw;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0008}
+#toast button{color:var(--acc);font-weight:800;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){#timer i{animation:none}#rec span{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- 1. Setup -->
+<section id="setup">
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1016" stroke-width="2.4" stroke-linecap="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg></div>
+      <div><h1>Hana <em>Prompter</em></h1><div class="by">Teleprompter untuk video pendek</div></div>
+    </header>
+    <p class="sub">Tampal skrip dan tekan Mula. Skrip bergulir di bahagian atas skrin, dekat kamera, jadi mata anda nampak memandang penonton.</p>
+
+    <div id="inapp" class="note warn" hidden><b>Buka dalam Safari atau Chrome.</b> Pautan ini dibuka dalam app (WhatsApp, Instagram, TikTok atau Facebook) dan kamera biasanya tak berfungsi di sini. Tekan ⋯ atau ikon kongsi, kemudian pilih "Buka dalam Safari" atau "Open in Chrome".</div>
+    <div id="nosupport" class="note warn" hidden><b>Browser ini tak boleh merakam.</b> Anda masih boleh guna prompter tanpa kamera. Untuk merakam, cuba Safari (iPhone) atau Chrome (Android) versi terkini.</div>
+    <div id="restore" class="note" hidden>
+      <b>Rakaman terakhir disimpan</b> (<span id="restoreInfo"></span>). Kekal di sini sehingga anda tekan Buang atau merakam video baharu.
+      <div class="chips" style="margin-top:10px"><button class="chip" id="restoreBtn" type="button">Buka rakaman</button><button class="chip" id="restoreDrop" type="button">Buang</button></div>
+    </div>
+
+    <button class="bankBtn" id="bankOpen" type="button"><span class="ic" aria-hidden="true">≡</span><span><b>Bank Skrip</b><small id="bankCount">30 skrip emas siap guna, dan skrip simpanan anda</small></span><span aria-hidden="true">›</span></button>
+
+    <div>
+      <div class="row"><label class="cap" for="script">Skrip</label><span class="chips"><button class="chip save" id="saveScript" type="button" hidden>Simpan</button><button class="chip" id="clearScript" type="button">Padam</button></span></div>
+      <textarea id="script" spellcheck="false" placeholder="Tampal skrip di sini. Baris kosong memisahkan perenggan."></textarea>
+      <div class="meta"><span id="words">0 perkataan</span><span id="est">± 0:00</span></div>
+    </div>
+
+    <div>
+      <div class="row"><label class="cap" for="size">Saiz tulisan</label><span class="val" id="sizeVal">34</span></div>
+      <input id="size" type="range" min="22" max="64" step="1" value="34">
+    </div>
+    <div>
+      <div class="row"><label class="cap" for="speed">Laju gulir</label><span class="val" id="speedSetVal">4</span></div>
+      <input id="speed" type="range" min="1" max="10" step="1" value="4">
+    </div>
+
+    <div class="chips" role="group" aria-label="Pilihan">
+      <button class="chip" id="optCount" type="button" aria-pressed="true">Kiraan 3-2-1</button>
+      <button class="chip" id="optMirror" type="button" aria-pressed="true">Cermin kamera</button>
+      <button class="chip" id="optBack" type="button" aria-pressed="false">Kamera belakang</button>
+      <button class="chip" id="optFlip" type="button" aria-pressed="false">Terbalikkan teks</button>
+    </div>
+
+    <button class="primary" id="start" type="button">Mula</button>
+    <p class="sub" style="font-size:13px">Video disimpan dalam telefon anda sahaja. Tiada apa dihantar ke mana-mana sehingga anda sendiri tekan Simpan atau Kongsi.</p>
+  </div>
+</section>
+
+<!-- 2. Studio -->
+<section id="studio" aria-label="Rakam" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="prompter">
+    <div id="scroller"></div>
+    <div id="readline"></div>
+    <div id="pausedTag" hidden>BERHENTI · SENTUH UNTUK SAMBUNG</div>
+  </div>
+  <div id="sizeBar" role="group" aria-label="Saiz tulisan">
+    <button id="bigger" type="button" aria-label="Besarkan tulisan">A+</button>
+    <span id="sizeNow">34</span>
+    <button id="smaller" type="button" aria-label="Kecilkan tulisan">A−</button>
+  </div>
+  <div id="topbar" hidden><div id="timer"><i></i><span id="time">0:00</span></div></div>
+  <div id="count" hidden></div>
+  <div id="controls">
+    <div class="side">
+      <button class="round" id="back" type="button" aria-label="Kembali ke skrip">✕</button>
+      <button class="round" id="restart" type="button" aria-label="Gulir semula dari awal">↺</button>
+    </div>
+    <button id="rec" type="button" aria-label="Mula rakam"><span></span></button>
+    <div class="side right">
+      <button class="round" id="slower" type="button" aria-label="Perlahan">−</button>
+      <span id="speedVal">4</span>
+      <button class="round" id="faster" type="button" aria-label="Laju">+</button>
+    </div>
+  </div>
+  <div id="camErr" hidden><div>
+    <b style="font-size:18px">Kamera tak dapat dibuka</b>
+    <span id="camErrMsg"></span>
+    <button class="primary" id="noCam" type="button">Guna prompter tanpa kamera</button>
+    <button class="secondary" id="camRetry" type="button">Cuba lagi</button>
+    <button class="secondary" id="camBack" type="button">Kembali ke skrip</button>
+  </div></div>
+</section>
+
+<!-- 3. Review -->
+<section id="review" hidden>
+  <div class="wrap">
+    <h1>Rakaman <em>siap</em></h1>
+    <video id="playback" playsinline controls></video>
+    <div class="facts"><span>Tempoh <b id="fDur">0:00</b></span><span>Saiz <b id="fSize">0 MB</b></span><span>Format <b id="fFmt">MP4</b></span><span id="fResWrap">Resolusi <b id="fRes">–</b></span></div>
+    <div class="btns">
+      <button class="primary" id="share" type="button">Simpan ke Galeri / Kongsi</button>
+      <button class="secondary" id="download" type="button">Muat turun fail</button>
+      <button class="secondary" id="again" type="button">Rakam semula</button>
+      <button class="secondary" id="toScript" type="button">Tukar skrip</button>
+    </div>
+    <p class="sub" id="shareHint">Dalam menu kongsi, pilih <b>Simpan Video</b> untuk masuk Galeri, atau terus hantar ke WhatsApp, AirDrop atau Google Drive.</p>
+  </div>
+</section>
+
+<!-- Script bank -->
+<section id="bank" role="dialog" aria-modal="true" aria-labelledby="bankTitle" hidden>
+  <div class="bankHead">
+    <div class="bankTop"><h2 id="bankTitle">Bank <em>Skrip</em></h2><span class="chips"><button class="chip" id="impOpen" type="button">Import</button><button class="close" id="bankClose" type="button" aria-label="Tutup">✕</button></span></div>
+    <div id="impBox" hidden style="display:grid;gap:10px">
+      <p class="sub" style="font-size:13px">Tampal banyak skrip sekali gus. Baris pertama ialah tajuk, kemudian teks. Pisahkan setiap skrip dengan baris <b style="color:var(--acc2)">---</b>. Tajuk yang sama akan dikemas kini, bukan berganda.</p>
+      <textarea id="impText" spellcheck="false" placeholder="Tajuk skrip 1&#10;Teks skrip 1...&#10;---&#10;Tajuk skrip 2&#10;Teks skrip 2..."></textarea>
+      <div class="chips"><button class="chip" id="impCancel" type="button">Batal</button><button class="chip" id="impGo" type="button" aria-pressed="true">Simpan semua</button></div>
+    </div>
+    <div class="chips" role="tablist"><button class="chip" id="tabBank" type="button" role="tab">Bank Konten (30)</button><button class="chip" id="tabMine" type="button" role="tab">Skrip Saya</button></div>
+    <input id="bankQ" type="search" placeholder="Cari tajuk atau ayat..." autocomplete="off">
+  </div>
+  <div id="bankList"></div>
+</section>
+
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastAct" type="button" hidden></button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('hp_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('hp_' + k, JSON.stringify(v)); } catch {} }
+};
+const S = {
+  script: store.get('script', ''), size: store.get('size', 34), speed: store.get('speed', 4),
+  countdown: store.get('countdown', true), mirror: store.get('mirror', true), back: store.get('back', false), flip: store.get('flip', false),
+  y: 0, running: false, paused: false, nocam: false, rec: null, stream: null
+};
+const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+
+function toast(msg, ms = 3200, act, actLabel) {
+  $('toastMsg').textContent = msg;
+  const b = $('toastAct'); b.hidden = !act; if (act) { b.textContent = actLabel; b.onclick = () => { act(); $('toast').hidden = true; }; }
+  $('toast').hidden = false; clearTimeout(toast.id); toast.id = setTimeout(() => $('toast').hidden = true, ms);
+}
+function show(which) { for (const id of ['setup', 'studio', 'review']) $(id).hidden = id !== which; window.scrollTo(0, 0); }
+
+// ---------- environment checks ----------
+const ua = navigator.userAgent;
+if (/FBAN|FBAV|Instagram|WhatsApp|TikTok|musical_ly|Bytedance|Line\//i.test(ua)) $('inapp').hidden = false;
+const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+if (!canRecord && $('inapp').hidden) $('nosupport').hidden = false;
+
+// ---------- script box ----------
+const ta = $('script');
+ta.value = S.script;
+function countWords() {
+  const n = (ta.value.trim().match(/\S+/g) || []).length;
+  $('words').textContent = n + ' perkataan';
+  $('est').textContent = '± ' + fmtTime(n / 150 * 60);   // about 150 words a minute
+}
+function setScript(v) { ta.value = v; S.script = v; store.set('script', v); countWords(); saveLabel(); }
+ta.addEventListener('input', () => { S.script = ta.value; store.set('script', ta.value); countWords(); saveLabel(); });
+$('clearScript').onclick = () => {
+  if (!ta.value) return;
+  const old = ta.value; setScript('');
+  toast('Skrip dipadam.', 5000, () => setScript(old), 'Batal');
+};
+countWords();
+
+// ---------- saved scripts ----------
+const BANK = [{"t": "Kenapa simpan emas", "s": "Kerja dah lama, tapi kenapa simpanan masih tak cukup?\n\nDulu, 50 sen boleh kenyang kat sekolah. Sekarang, kena RM5. Nilai duit makin kecil.\n\nDuit jangka pendek, simpan dalam ASB atau Tabung Haji. Jangka panjang, boleh pilih emas.\n\nBila dah jadi emas, tangan tak gatal nak belanja.\n\nEmas pun boleh mula kecil. Ada item 0.5 gram. Harga emas boleh naik turun, jadi simpan lama.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Elak rugi dan kena tipu", "s": "Orang janji emas bagi untung bulanan? Hati-hati!\n\nEmas tak ada dividen. Janji pendapatan bulanan tu scam.\n\nUntung emas datang bila beli rendah, jual tinggi. Itu pun tak dijamin.\n\nBeli mesti boleh dapat emas fizikal. Boleh simpan sendiri.\n\nJual beli dengan syarikat dipercayai. Jangan dengan orang tak dikenali. Risiko tipu dan isu wang haram.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Duit mana, berapa banyak", "s": "Nak beli emas guna duit pinjaman? Tunggu dulu.\n\nTak sesuai. Ada hutang mahal macam kad kredit? Langsaikan dulu.\n\nGuna duit simpanan 2 tahun ke atas. Contoh, dana kahwin, rumah, pendidikan anak atau persaraan.\n\nPakar kewangan Azizi Ali sarankan sekurang-kurangnya 10% kekayaan bersih dalam emas.\n\nSasaran keluarga, 100 gram. Mula dengan 1 gram sebulan kalau mampu.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Dana haji", "s": "Kos haji makin mahal. Tapi kalau kira guna emas?\n\nTahun 1998, kos haji RM8,000. Lebih kurang 267 gram emas.\n\nTahun 2026, RM15,000. Tapi cuma 24 gram emas.\n\nNi rekod lepas. Harga emas boleh naik turun.\n\nSimpan 1 gram sebulan. Lima tahun, dapat 60 gram.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Zakat emas", "s": "Simpan emas, kena bayar zakat ke?\n\nEmas simpanan, kena bila cukup 85 gram. Sama dengan 20 dinar.\n\nDan dah simpan setahun hijrah. Kadarnya 2.5%.\n\nBarang kemas pun boleh kena. Bila lebih uruf negeri, dan cukup setahun.\n\nUruf ikut negeri. Semak dengan pusat zakat negeri masing-masing.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Pilih emas pelaburan", "s": "Gelang emas tu simpanan ke perhiasan?\n\nBarang kemas ada upah tukang. Susut nilai 25% sampai 40%.\n\nGold bar dan dinar 999.9, bawah 10%. Beza dua ni cuma bentuk.\n\nSemak harga dan susut nilai. Pastikan susut tak lebih 10%.\n\nSemak juga stok, cawangan dan jaminan beli balik. Tengok semua sekali.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Public Gold dan Akaun GAP", "s": "Akaun emas atau emas pegang sendiri?\n\nPaling baik, emas ada di tangan. Simpan dalam akaun? Keluarkan bila cukup gram.\n\nAkaun Emas GAP boleh mula RM100. Tiada caj simpanan.\n\nBoleh keluarkan emas dari 0.5 gram sampai 1 kilo.\n\nPublic Gold patuh syariah, susut nilai 6% sampai 9%, dan ada 18 cawangan di Malaysia.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Bila beli, jual atau pajak", "s": "Tunggu emas murah baru nak beli? Ramai buat macam ni.\n\nBeli bila ada duit simpanan jangka panjang dan dah faham asas.\n\nJual bila capai matlamat, ada peluang lebih baik, atau kecemasan. Jual balik tempat beli.\n\nNak tunai sekejap? Boleh pajak. Umumnya dapat 65% nilai emas, ada caj. Tak tebus, emas dilelong.\n\nKemas lama tak payah jual semata-mata nak tukar gold bar. Rugi susut nilai dua kali.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Urusan dengan Public Gold", "s": "Nak beli emas Public Gold, boleh walk-in tak?\n\nBeli, tak boleh walk-in. Daftar dengan dealer, lepas tu guna app.\n\nItem kecil, 20 gram ke bawah, boleh pos berinsuran. Hilang, diganti. Item 50 gram ke atas, ambil di cawangan dengan appointment.\n\nNak jual emas fizikal? Walk-in boleh. Emas dalam GAP, tekan Sell. Bayaran 1 sampai 3 hari bekerja.\n\nEmas datang dengan sijil ketulenan. Nak uji pun boleh, ada caj.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Simpan emas bawah G100", "s": "Baru mula simpan emas, takut tak ada orang nak tanya?\n\nG100 ialah rangkaian dealer Public Gold.\n\nDaftar bawah dealer G100, ada bimbingan dari dealer terlatih.\n\nAda group WhatsApp untuk kongsi perkembangan emas.\n\nAda juga webinar tentang bina kekayaan sambil menabung emas.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Dinar dan kambing", "s": "Apa kaitan seekor kambing dengan emas?\n\nZaman Nabi s.a.w., 1 dinar boleh beli seekor kambing.\n\nSampai hari ini pun masih boleh.\n\n1 dinar tu 4.25 gram emas.\n\nSebab tu ramai guna emas untuk jaga nilai simpanan jangka panjang.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "RM1 juta dulu dan sekarang", "s": "RM1 juta dulu boleh dapat berapa banyak emas?\n\nTahun 2006, dapat 14.5 kilo.\n\nTahun 2026, dapat 1.54 kilo saja.\n\nDuit sama. Emas dapat jauh kurang.\n\nNi rekod lepas, bukan janji masa depan.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Emas pun boleh turun", "s": "Siapa kata harga emas tak pernah jatuh?\n\nTahun 2013, emas dalam USD turun 28.3%.\n\nTahun 2015, turun 10.4%.\n\nJadi jangan guna duit yang nak pakai tak lama lagi.\n\nGuna duit simpanan 2 tahun ke atas.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "ASB, Tabung Haji atau emas", "s": "ASB, Tabung Haji atau emas? Jangan pilih lagi.\n\nTanya dulu, bila nak guna duit tu?\n\nJangka pendek, ASB atau Tabung Haji lebih sesuai.\n\n2 tahun ke atas, boleh pertimbang emas.\n\nIngat, emas tak bagi dividen.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Simpanan asyik bocor", "s": "Duit simpanan asyik bocor? Cuba tengok ni.\n\nDah lama kerja, simpanan tak sampai 3 bulan gaji?\n\nNombor dalam akaun tu senang goda kita.\n\nTukar sikit jadi emas. Kurang rasa nak belanja.\n\nTapi asingkan juga duit kecemasan.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Mula 1 gram", "s": "Tak tahu harga emas mahal ke murah?\n\nMula dengan 1 gram pertama.\n\nJadikan harga tu penanda aras.\n\nLama-lama, kita faham bila harga tinggi atau rendah.\n\nNak lebih konsisten? Akaun GAP ada pilihan auto-debit.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Sasaran keluarga", "s": "Keluarga awak ada sasaran emas tak?\n\nSasaran pertama, 100 gram satu keluarga.\n\nDah capai? Sasar 1 kilo.\n\nNampak besar? Mula 1 gram sebulan dulu.\n\nIkut kemampuan. Jangan sampai berhutang.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Dana kahwin", "s": "Nak kahwin 2 tiga tahun lagi? Dengar ni.\n\nEmas boleh jadi salah satu tabung kahwin.\n\nSyaratnya, duit tu disimpan sekurang-kurangnya 2 tahun.\n\nMajlis dah dekat? Jangan tukar jadi emas.\n\nHarga boleh naik turun. Rancang awal.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Deposit rumah", "s": "Kumpul deposit rumah tapi duit asyik terusik?\n\nEmas boleh jadi tabung jangka panjang untuk deposit.\n\nSekurang-kurangnya 2 tahun.\n\nJumpa rumah bawah harga pasaran? Itu antara masa sesuai untuk jual.\n\nSemak harga jual balik dulu.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Pendidikan anak", "s": "Anak kecil lagi? Ni masa nak mula.\n\nEmas sesuai untuk tabung pendidikan jangka panjang.\n\nBoleh mula RM100 dalam Akaun GAP.\n\nTambah bila ada lebih. Tak wajib setiap bulan.\n\nAnak nak masuk universiti, boleh jual ikut keperluan.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Persaraan", "s": "Dah fikir duit masa bersara?\n\nBarang makin mahal. Nilai duit makin susut.\n\nEmas boleh jadi sebahagian simpanan persaraan.\n\nPakar kewangan Azizi Ali sarankan sekurang-kurangnya 10% kekayaan bersih.\n\nMula awal, sikit-sikit.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Saiz dinar dan gold bar", "s": "Dinar bulat, gold bar segi empat. Mana lagi untung?\n\nSama saja. Harga segram dan susut nilai sama.\n\nDua-dua 999.9.\n\nDinar ada dari suku dinar. Gold bar pun ada saiz kecil.\n\nPilih ikut bajet dan citarasa.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Cara kira susut nilai", "s": "Sebelum beli emas, pandai tak kira benda ni?\n\nNamanya spread, atau susut nilai.\n\nHarga Sell tolak harga Buy. Bahagi harga Sell. Darab 100.\n\nContoh, Sell RM100, Buy RM92. Susut 8%.\n\nSemak harga semasa di web pengeluar.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Murah belum tentu untung", "s": "Jumpa emas murah? Jangan teruja dulu.\n\nMurah masa beli, boleh rugi masa jual.\n\nTanya, susut nilai berapa?\n\nAda jaminan beli balik tak?\n\nSyarat dia cerewet tak? Semak dulu.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Jual di mana", "s": "Nak jual emas? Jangan masuk kedai sebarangan.\n\nTempat terbaik ialah tempat kita beli.\n\nPengeluar asal biasanya bagi harga lebih tinggi.\n\nEmas Public Gold, jual balik kepada Public Gold.\n\nSebab tu pilih tempat beli betul-betul.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Emas calar atau kemek", "s": "Emas dah calar. Boleh jual lagi ke?\n\nUntuk emas jenama Public Gold, boleh.\n\nCalar, bengkok atau kemek pun dibeli balik.\n\nBawa ke cawangan. Tak perlu appointment.\n\nHarga ikut harga beli balik semasa.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Sebelum buka akaun emas", "s": "Jangan buka akaun emas sebelum tanya 2 soalan.\n\nSatu, senang tak keluarkan emas fizikal?\n\nDua, kos pengeluaran berpatutan tak?\n\nBeli emas, mesti boleh dapat emas.\n\nKalau tak boleh, fikir banyak kali.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Hadiah emas", "s": "Tak tahu nak bagi hadiah apa?\n\nCuba hadiah yang boleh disimpan. Emas.\n\nPublic Gold ada gold bar 0.5 gram pelbagai design.\n\nAda tema hari jadi, graduasi dan perkahwinan.\n\nDesign berubah dari semasa ke semasa. Semak stok dulu.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Pajak emas", "s": "Perlu duit cepat tapi sayang nak jual emas?\n\nBoleh pajak di ar-rahnu.\n\nUmumnya dapat 65% nilai semasa. Tempoh 6 bulan, tambah 6 bulan.\n\nAda caj. Polisi setiap tempat lain-lain, jadi tanya dulu.\n\nRasa tak mampu tebus? Lebih baik jual.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}, {"t": "Duit kecemasan", "s": "Kecemasan berlaku. Terus jual emas?\n\nGuna dana kecemasan dulu.\n\nDana tu dah habis? Baru fikir emas.\n\nPerlu sekejap, boleh pajak.\n\nTak mampu tebus, jual. Jangan tunggu sampai dilelong.\n\nNak mula simpan emas bersama Public Gold? Boleh refer pin video di caption bawah. Hana bantu sebaiknya."}];
+let mine = store.get('mine', []);
+let tab = store.get('tab', 'bank');
+const titleOf = t => (t.trim().split('\n')[0] || 'Tanpa tajuk').trim().slice(0, 70);
+function saveMine() { store.set('mine', mine); updateCount(); }
+function updateCount() { $('bankCount').textContent = BANK.length + ' skrip emas siap guna' + (mine.length ? ', ' + mine.length + ' skrip simpanan anda' : ', dan skrip simpanan anda'); $('tabMine').textContent = 'Skrip Saya (' + mine.length + ')'; }
+function saveLabel() { const t = ta.value.trim(); $('saveScript').hidden = !t || mine.some(m => m.text.trim() === t) || BANK.some(b => b.s === t); }
+function upsert(title, text) {
+  const i = mine.findIndex(m => m.title.toLowerCase() === title.toLowerCase());
+  const it = { id: i >= 0 ? mine[i].id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title, text, at: Date.now() };
+  if (i >= 0) mine.splice(i, 1);
+  mine.unshift(it);
+}
+$('saveScript').onclick = () => { const t = ta.value.trim(); if (!t) return; upsert(titleOf(t), t); saveMine(); saveLabel(); toast('Skrip disimpan.'); };
+function setTab(t) { tab = t; store.set('tab', t); $('tabBank').setAttribute('aria-pressed', t === 'bank'); $('tabMine').setAttribute('aria-pressed', t === 'mine'); $('impOpen').hidden = t !== 'mine'; if (t !== 'mine') $('impBox').hidden = true; renderBank(); }
+$('tabBank').onclick = () => setTab('bank');
+$('tabMine').onclick = () => setTab('mine');
+function renderBank() {
+  const q = $('bankQ').value.trim().toLowerCase(), list = $('bankList');
+  list.textContent = '';
+  if (tab === 'bank') {
+    const cur = ta.value.trim(), its = BANK.map((b, i) => [b, i]).filter(([b]) => !q || b.t.toLowerCase().includes(q) || b.s.toLowerCase().includes(q));
+    if (!its.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Tiada skrip sepadan dengan carian.'; list.appendChild(p); return; }
+    for (const [b, i] of its) {
+      const row = document.createElement('div'); row.className = 'item' + (b.s === cur ? ' cur' : '');
+      const use = document.createElement('button'); use.className = 'use'; use.type = 'button';
+      const t = document.createElement('b'); t.textContent = (i + 1) + '. ' + b.t;
+      const s = document.createElement('small'); s.textContent = b.s.replace(/\n+/g, ' ');
+      use.append(t, s);
+      use.onclick = () => { setScript(b.s); closeBank(); toast('Skrip "' + b.t + '" dimuatkan.'); };
+      row.append(use); list.appendChild(row);
+    }
+    return;
+  }
+  const items = mine.filter(m => !q || m.title.toLowerCase().includes(q) || m.text.toLowerCase().includes(q));
+  if (!items.length) {
+    const p = document.createElement('p'); p.className = 'empty';
+    p.textContent = mine.length ? 'Tiada skrip sepadan dengan carian.' : 'Belum ada skrip. Tampal skrip dalam kotak Skrip, kemudian tekan Simpan. Skrip disimpan dalam telefon ini sahaja.';
+    list.appendChild(p); return;
+  }
+  for (const m of items) {
+    const row = document.createElement('div'); row.className = 'item' + (m.text.trim() === ta.value.trim() ? ' cur' : '');
+    const use = document.createElement('button'); use.className = 'use'; use.type = 'button';
+    const b = document.createElement('b'); b.textContent = m.title;
+    const s = document.createElement('small'); s.textContent = m.text.split('\n').slice(1).join(' ').trim() || m.text;
+    use.append(b, s);
+    use.onclick = () => { setScript(m.text); closeBank(); toast('Skrip "' + m.title + '" dimuatkan.'); };
+    const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '✕'; del.setAttribute('aria-label', 'Buang ' + m.title);
+    del.onclick = () => {
+      const i = mine.indexOf(m); mine.splice(i, 1); saveMine(); renderBank(); saveLabel();
+      toast('Skrip dibuang.', 5000, () => { mine.splice(i, 0, m); saveMine(); renderBank(); saveLabel(); }, 'Batal');
+    };
+    row.append(use, del); list.appendChild(row);
+  }
+}
+function openBank() { $('bank').hidden = false; document.body.style.overflow = 'hidden'; setTab(tab); }
+function closeBank() { $('impBox').hidden = true; $('bank').hidden = true; document.body.style.overflow = ''; }
+$('bankOpen').onclick = openBank;
+$('bankClose').onclick = closeBank;
+$('bankQ').addEventListener('input', renderBank);
+$('impOpen').onclick = () => { $('impBox').hidden = !$('impBox').hidden; if (!$('impBox').hidden) $('impText').focus(); };
+$('impCancel').onclick = () => { $('impBox').hidden = true; };
+$('impGo').onclick = () => {
+  const parts = $('impText').value.split(/^\s*-{3,}\s*$/m).map(p => p.trim()).filter(Boolean);
+  if (!parts.length) { toast('Tiada skrip untuk diimport.'); return; }
+  for (const p of parts.reverse()) upsert(titleOf(p), p);
+  saveMine(); $('impText').value = ''; $('impBox').hidden = true; renderBank(); saveLabel();
+  toast(parts.length + ' skrip disimpan.');
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('bank').hidden) closeBank(); });
+updateCount(); saveLabel();
+
+// ---------- settings ----------
+function bindRange(id, key, out) {
+  const el = $(id); el.value = S[key]; $(out).textContent = S[key];
+  el.addEventListener('input', () => { S[key] = +el.value; $(out).textContent = el.value; store.set(key, S[key]); });
+}
+bindRange('size', 'size', 'sizeVal'); bindRange('speed', 'speed', 'speedSetVal');
+function bindChip(id, key) {
+  const el = $(id); el.setAttribute('aria-pressed', S[key]);
+  el.addEventListener('click', () => { S[key] = !S[key]; el.setAttribute('aria-pressed', S[key]); store.set(key, S[key]); });
+}
+bindChip('optCount', 'countdown'); bindChip('optMirror', 'mirror'); bindChip('optBack', 'back'); bindChip('optFlip', 'flip');
+
+// ---------- prompter ----------
+const scroller = $('scroller'), prompter = $('prompter'), readline = $('readline');
+const lineAt = () => Math.round(prompter.clientHeight * (S.nocam ? 0.4 : 0.3));
+function layoutPrompter(keep) {
+  const share = keep && scroller.scrollHeight ? S.y / Math.max(1, scroller.scrollHeight) : 0;
+  scroller.textContent = '';
+  const paras = S.script.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  for (const p of (paras.length ? paras : ['(Tiada skrip. Kembali dan tampal skrip anda.)'])) {
+    const el = document.createElement('p'); el.textContent = p.replace(/\s*\n\s*/g, ' '); scroller.appendChild(el);
+  }
+  scroller.style.fontSize = S.size + 'px';
+  const h = prompter.clientHeight, ly = lineAt();
+  readline.style.top = ly + 'px';
+  scroller.style.paddingTop = ly - S.size * 0.69 + 'px';
+  scroller.style.paddingBottom = h + 'px';
+  S.y = keep ? share * scroller.scrollHeight : 0; applyY();
+  $('sizeNow').textContent = S.size;
+}
+function maxY() { return Math.max(0, scroller.scrollHeight - prompter.clientHeight - lineAt() + S.size * 2); }
+function applyY() { scroller.style.transform = 'translateY(' + (-S.y) + 'px)' + (S.flip ? ' scaleX(-1)' : ''); }
+function setSize(v) { S.size = Math.max(22, Math.min(64, v)); store.set('size', S.size); $('size').value = S.size; $('sizeVal').textContent = S.size; layoutPrompter(true); }
+$('bigger').onclick = () => setSize(S.size + 3);
+$('smaller').onclick = () => setSize(S.size - 3);
+const pxPerSec = () => S.speed * S.size * 0.42;
+function tick(now) {
+  if (!S.running) return;
+  const dt = Math.min(0.1, (now - S.last) / 1000); S.last = now;
+  if (!S.paused && !drag) { S.y = Math.min(maxY(), S.y + pxPerSec() * dt); applyY(); }
+  requestAnimationFrame(tick);
+}
+function startScroll() { S.running = true; S.paused = false; $('pausedTag').hidden = true; S.last = performance.now(); requestAnimationFrame(tick); }
+function stopScroll() { S.running = false; S.paused = false; $('pausedTag').hidden = true; }
+function togglePause() { if (!S.running) return; S.paused = !S.paused; $('pausedTag').hidden = !S.paused; if (S.nocam) updatePlayBtn(); }
+// tap to pause, drag to move
+let drag = null;
+prompter.addEventListener('pointerdown', e => { drag = { y: e.clientY, moved: 0 }; });
+window.addEventListener('pointermove', e => {
+  if (!drag) return; const d = e.clientY - drag.y; drag.y = e.clientY; drag.moved += Math.abs(d);
+  S.y = Math.max(0, Math.min(maxY(), S.y - d)); applyY();
+});
+window.addEventListener('pointerup', () => { if (drag && drag.moved < 8) togglePause(); drag = null; });
+window.addEventListener('pointercancel', () => drag = null);
+function setSpeed(v) { S.speed = Math.max(1, Math.min(10, v)); $('speedVal').textContent = S.speed; $('speed').value = S.speed; $('speedSetVal').textContent = S.speed; store.set('speed', S.speed); }
+$('slower').onclick = () => setSpeed(S.speed - 1);
+$('faster').onclick = () => setSpeed(S.speed + 1);
+$('restart').onclick = () => { S.y = 0; applyY(); };
+document.addEventListener('keydown', e => {
+  if ($('studio').hidden) return;
+  if (e.key === ' ') { e.preventDefault(); if (S.nocam) playBtn(); else togglePause(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setSpeed(S.speed + 1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); setSpeed(S.speed - 1); }
+});
+window.addEventListener('resize', () => { if (!$('studio').hidden) layoutPrompter(true); });
+
+// ---------- camera ----------
+const camLive = () => !!(S.stream && S.stream.getVideoTracks().some(t => t.readyState === 'live'));
+async function openCamera() {
+  $('camErr').hidden = true;
+  const cam = $('cam');
+  if (camLive() && S.streamBack === S.back) { if (cam.srcObject !== S.stream) cam.srcObject = S.stream; try { await cam.play(); } catch {} return true; }
+  stopCamera();
+  if (!canRecord) return camFail({ name: 'Unsupported' });
+  const video = { facingMode: S.back ? 'environment' : 'user', width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 30, max: 30 } };
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+  try { S.stream = await navigator.mediaDevices.getUserMedia({ video, audio }); }
+  catch (e) { return camFail(e); }
+  cam.srcObject = S.stream; cam.classList.toggle('mirror', S.mirror && !S.back);
+  try { await cam.play(); } catch {}
+  S.streamBack = S.back;
+  const st = S.stream.getVideoTracks()[0].getSettings();
+  S.res = st.width && st.height ? st.width + '×' + st.height : '';
+  return true;
+}
+function camFail(e) {
+  const m = {
+    NotAllowedError: 'Kebenaran kamera atau mikrofon ditolak, atau halaman ini tak dibenarkan guna kamera. Benarkan dalam tetapan browser (iPhone: Tetapan → Safari → Kamera & Mikrofon), kemudian cuba lagi.',
+    NotFoundError: 'Tiada kamera atau mikrofon dijumpai pada peranti ini.',
+    NotReadableError: 'Kamera sedang digunakan oleh app lain. Tutup app itu dan cuba lagi.',
+    SecurityError: 'Halaman ini mesti dibuka melalui pautan https:// untuk guna kamera.',
+    Unsupported: 'Browser ini tak menyokong rakaman video.'
+  }[e.name];
+  $('camErrMsg').textContent = (m || ('Ralat: ' + (e.message || e.name))) + ' Anda masih boleh guna prompter tanpa kamera.';
+  $('camErr').hidden = false; return false;
+}
+function stopCamera() { if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; } $('cam').srcObject = null; }
+async function wakeOn() { try { S.wake = await navigator.wakeLock?.request('screen'); } catch {} }
+function wakeOff() { try { S.wake?.release(); } catch {} S.wake = null; }
+
+function setMode(nocam) {
+  S.nocam = nocam; $('studio').classList.toggle('nocam', nocam);
+  $('rec').classList.toggle('play', nocam);
+  $('rec').setAttribute('aria-label', nocam ? 'Mula gulir' : 'Mula rakam');
+  layoutPrompter();
+}
+$('start').onclick = async () => {
+  S.script = ta.value; store.set('script', S.script);
+  show('studio'); setSpeed(S.speed); setMode(false);
+  wakeOn();
+  if (!(await openCamera())) return;
+};
+$('noCam').onclick = () => { $('camErr').hidden = true; stopCamera(); setMode(true); };
+$('camRetry').onclick = openCamera;
+$('camBack').onclick = $('back').onclick = () => { if (S.rec) return; stopScroll(); stopCamera(); wakeOff(); show('setup'); };
+
+// prompter-only mode: the big button plays / pauses the scroll
+function updatePlayBtn() { $('rec').classList.toggle('on', S.running && !S.paused); }
+async function playBtn() {
+  if (!S.running) { await countdown(); startScroll(); }
+  else togglePause();
+  updatePlayBtn();
+}
+
+// ---------- recording ----------
+function pickMime() {
+  const list = [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'], ['video/mp4;codecs=avc1,mp4a', 'mp4'], ['video/mp4', 'mp4'],
+                ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']];
+  for (const [m, e] of list) if (MediaRecorder.isTypeSupported?.(m)) return [m, e];
+  return ['', 'mp4'];
+}
+function countdown() {
+  return new Promise(res => {
+    if (!S.countdown) return res();
+    const el = $('count'); let n = 3; el.hidden = false; el.textContent = n;
+    const id = setInterval(() => { n--; if (n === 0) { clearInterval(id); el.hidden = true; res(); } else el.textContent = n; }, 1000);
+  });
+}
+// cut the centre 9:16 of the camera into a canvas so the file is ready for TikTok / Reels (not mirrored)
+function cropStream() {
+  const cam = $('cam'), vw = cam.videoWidth, vh = cam.videoHeight;
+  if (!vw || !vh || !HTMLCanvasElement.prototype.captureStream) return null;
+  let cw = vw, ch = vh;
+  if (vw / vh > 9 / 16) cw = Math.round(vh * 9 / 16 / 2) * 2; else ch = Math.round(vw * 16 / 9 / 2) * 2;
+  if (cw === vw && ch === vh) return null;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  c.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px';
+  document.body.appendChild(c);
+  const g = c.getContext('2d', { alpha: false }), sx = (vw - cw) / 2, sy = (vh - ch) / 2;
+  const vs = c.captureStream(0), tr = vs.getVideoTracks()[0];
+  let on = true, n = 0, vid = 0, tid = 0;
+  const draw = () => { g.drawImage(cam, sx, sy, cw, ch, 0, 0, cw, ch); tr.requestFrame?.(); n++; };
+  if (cam.requestVideoFrameCallback && tr.requestFrame) {
+    const loop = () => { if (!on) return; draw(); vid = cam.requestVideoFrameCallback(loop); };
+    vid = cam.requestVideoFrameCallback(loop);
+    let last = -1; tid = setInterval(() => { if (n === last) draw(); last = n; }, 70);   // never freeze if the camera stalls
+  } else if (tr.requestFrame) { draw(); tid = setInterval(draw, 1000 / 30); }
+  else {   // older browsers: let the canvas capture itself at 30 fps
+    vs.getTracks().forEach(t => t.stop());
+    const vs2 = c.captureStream(30); draw(); tid = setInterval(draw, 1000 / 30);
+    S.cropStop = () => { clearInterval(tid); vs2.getTracks().forEach(t => t.stop()); c.remove(); };
+    S.res = cw + '×' + ch; return vs2.getVideoTracks()[0];
+  }
+  S.cropStop = () => { on = false; clearInterval(tid); try { cam.cancelVideoFrameCallback?.(vid); } catch {} vs.getTracks().forEach(t => t.stop()); c.remove(); };
+  S.res = cw + '×' + ch;
+  return tr;
+}
+// gentle voice leveller: lifts a quiet phone mic, a compressor and soft limiter stop clipping
+function levelAudio() {
+  const tr = S.stream && S.stream.getAudioTracks()[0], ac = S.ac;
+  if (!tr || !ac) return null;
+  try {
+    const src = ac.createMediaStreamSource(new MediaStream([tr]));
+    const an = ac.createAnalyser(); an.fftSize = 2048; const buf = new Float32Array(an.fftSize);
+    const gain = ac.createGain();
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 6; comp.ratio.value = 10; comp.attack.value = 0.002; comp.release.value = 0.15;
+    const lim = ac.createWaveShaper(), N = 2048, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1; curve[i] = 0.85 * Math.tanh(x * 1.6 / 0.85); }
+    lim.curve = curve; lim.oversample = '4x';
+    const dst = ac.createMediaStreamDestination();
+    src.connect(an); src.connect(gain); gain.connect(comp); comp.connect(lim); lim.connect(dst);
+    let lvl = 0.06;
+    const tid = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let pk = 0;
+      for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
+      if (pk > lvl) lvl = pk; else if (pk > lvl * 0.25) lvl = Math.max(0.01, lvl * 0.97);
+      const want = Math.min(24, Math.max(1, 0.25 / lvl));
+      gain.gain.setTargetAtTime(want, ac.currentTime, want < gain.gain.value ? 0.03 : 0.5);
+    }, 50);
+    S.audioStop = () => { clearInterval(tid); try { src.disconnect(); lim.disconnect(); } catch {} };
+    return dst.stream.getAudioTracks()[0];
+  } catch { return null; }
+}
+async function startRec() {
+  try { S.ac = S.ac || new (window.AudioContext || window.webkitAudioContext)(); S.ac.resume(); } catch { S.ac = null; }   // must start inside the tap on iPhone
+  if (!camLive()) { const ok = await openCamera(); if (!ok) return; }
+  $('rec').disabled = true;
+  await countdown();
+  [S.mime, S.ext] = pickMime(); S.chunks = [];
+  const v = cropStream() || S.stream.getVideoTracks()[0];
+  const a = levelAudio() || S.stream.getAudioTracks()[0];
+  const rs = new MediaStream([v, a].filter(Boolean));
+  try { S.rec = new MediaRecorder(rs, { mimeType: S.mime || undefined, videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 160_000 }); }
+  catch { S.rec = new MediaRecorder(rs); }
+  S.mime = S.rec.mimeType || S.mime; if (/webm/.test(S.mime)) S.ext = 'webm';
+  S.rec.ondataavailable = e => { if (e.data && e.data.size) S.chunks.push(e.data); };
+  S.rec.onstop = finishRec;
+  S.rec.start(1000);
+  S.t0 = performance.now();
+  $('rec').disabled = false; $('rec').classList.add('on'); $('rec').setAttribute('aria-label', 'Henti rakam');
+  $('topbar').hidden = false; $('time').textContent = '0:00';
+  S.timerId = setInterval(() => $('time').textContent = fmtTime((performance.now() - S.t0) / 1000), 250);
+  $('back').disabled = true; $('back').style.opacity = .35;
+  startScroll();
+}
+function stopRec() { if (S.rec && S.rec.state !== 'inactive') S.rec.stop(); }
+function finishRec() {
+  const dur = (performance.now() - S.t0) / 1000;
+  clearInterval(S.timerId); stopScroll();
+  $('rec').classList.remove('on'); $('rec').setAttribute('aria-label', 'Mula rakam');
+  $('topbar').hidden = true; $('back').disabled = false; $('back').style.opacity = 1;
+  S.rec = null;
+  if (S.cropStop) { S.cropStop(); S.cropStop = null; }
+  if (S.audioStop) { S.audioStop(); S.audioStop = null; }
+  const blob = new Blob(S.chunks, { type: S.mime.split(';')[0] || 'video/mp4' }); S.chunks = [];
+  wakeOff();
+  const at = Date.now(), bak = { blob, dur, at, mime: S.mime, ext: S.ext, res: S.res };
+  idb.put(bak).then(ok => ok ? showBackup(bak) : toast('Sandaran gagal (storan mungkin penuh). Simpan video ini sekarang.', 8000));
+  openReview(blob, dur, at);
+}
+$('rec').onclick = () => { if (S.nocam) playBtn(); else if (S.rec) stopRec(); else startRec(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && S.rec) { stopRec(); toast('Rakaman dihentikan sebab anda bertukar app.'); }
+  else if (document.hidden && !$('review').hidden) stopCamera();
+});
+
+// ---------- backup of the last take (IndexedDB) ----------
+const idb = {
+  open() { return new Promise((res, rej) => { try { const r = indexedDB.open('hana_prompter', 1); r.onupgradeneeded = () => r.result.createObjectStore('rec'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async put(v) { try { const db = await this.open(); await new Promise((res, rej) => { const tx = db.transaction('rec', 'readwrite'); tx.objectStore('rec').put(v, 'last'); tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); }); return true; } catch { return false; } },
+  async get() { try { const db = await this.open(); return await new Promise(res => { const r = db.transaction('rec').objectStore('rec').get('last'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch { return null; } },
+  async clear() { try { const db = await this.open(); db.transaction('rec', 'readwrite').objectStore('rec').delete('last'); } catch {} }
+};
+function showBackup(v) {
+  if (!v || !v.blob) return;
+  $('restoreInfo').textContent = fmtTime(v.dur || 0) + ', ' + fmtMB(v.blob.size) + ', ' + new Date(v.at).toLocaleString('ms-MY', { dateStyle: 'short', timeStyle: 'short' });
+  $('restore').hidden = false;
+  $('restoreBtn').onclick = () => { S.mime = v.mime; S.ext = v.ext; S.res = v.res || ''; openReview(v.blob, v.dur || 0, v.at); };
+  $('restoreDrop').onclick = () => { idb.clear(); $('restore').hidden = true; };
+}
+idb.get().then(showBackup);
+
+// ---------- review ----------
+function fileName(at) {
+  const d = new Date(at), p = n => String(n).padStart(2, '0');
+  return `video_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${S.ext}`;
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function openReview(blob, dur, at) {
+  show('review');
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.url = URL.createObjectURL(blob);
+  $('playback').src = S.url;
+  $('fDur').textContent = fmtTime(dur); $('fSize').textContent = fmtMB(blob.size);
+  $('fFmt').textContent = (S.ext || 'mp4').toUpperCase(); $('fRes').textContent = S.res || '–'; $('fResWrap').hidden = !S.res;
+  const name = fileName(at), file = new File([blob], name, { type: blob.type });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('share').hidden = !canShare; $('shareHint').hidden = !canShare;
+  $('share').onclick = async () => {
+    try { await navigator.share({ files: [file], title: name }); }
+    catch (e) { if (e.name !== 'AbortError') { downloadBlob(blob, name); toast('Menu kongsi tak dapat dibuka, fail dimuat turun.'); } }
+  };
+  $('download').onclick = () => { downloadBlob(blob, name); toast('Fail sedang dimuat turun.'); };
+}
+$('again').onclick = async () => { $('playback').pause(); show('studio'); setMode(false); wakeOn(); await openCamera(); };
+$('toScript').onclick = () => { $('playback').pause(); stopCamera(); show('setup'); };
+}
+</script>
+</body>
+</html>
